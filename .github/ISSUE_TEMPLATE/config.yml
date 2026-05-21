@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 디자인 캔버스 원본
+    url: https://api.anthropic.com/v1/design/h/DiFAdt3WEJKSlXgMf2YqNA
+    about: 디자인 핸드오프 번들 (HTML/CSS/JSX 프로토타입 + 콕이 마스코트)
