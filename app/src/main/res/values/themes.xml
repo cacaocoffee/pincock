@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Pincock" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        Launch theme: the system splash screen API consumes these attributes
+        and then swaps the Activity to the post-splash theme defined below.
+    -->
+    <style name="Theme.Pincock" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pincock_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.Pincock.Main</item>
+    </style>
+
+    <!-- Post-splash theme used while the Compose UI renders. Edge-to-edge is
+         enabled programmatically in MainActivity; this XML theme only needs to
+         be NoActionBar with transparent system bars. -->
+    <style name="Theme.Pincock.Main" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>
