@@ -1,28 +1,27 @@
 package com.kms.pincock.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.kms.pincock.core.designsystem.component.KokiMood
-import com.kms.pincock.core.designsystem.component.PincockMascot
+import com.kms.pincock.feature.archive.ArchiveScreen
+import com.kms.pincock.feature.home.EmptyHomeScreen
+import com.kms.pincock.feature.home.GroupDetailScreen
+import com.kms.pincock.feature.home.HomeScreen
+import com.kms.pincock.feature.memory.MemoryScreen
+import com.kms.pincock.feature.session.ConfirmedScreen
+import com.kms.pincock.feature.session.SessionCreateScreen
+import com.kms.pincock.feature.session.StagesAScreen
+import com.kms.pincock.feature.session.StagesBScreen
+import com.kms.pincock.feature.session.WhenScreen
+import com.kms.pincock.feature.splash.SplashScreen
+import com.kms.pincock.feature.viral.IGStoryScreen
+import com.kms.pincock.feature.viral.KakaoShareScreen
+import com.kms.pincock.me.MeScreen
 
-/**
- * Single root NavHost. Each destination uses a placeholder until the matching
- * feature module ships its real Screen (issues [2.x]).
- */
+/** Single root NavHost wiring every destination to its real feature screen. */
 @Composable
 fun PincockNavHost(
     navController: NavHostController,
@@ -33,76 +32,96 @@ fun PincockNavHost(
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
-        composable<SplashRoute> { Placeholder("Splash · 콕이 등장", showMascot = true) }
-        composable<HomeRoute> { Placeholder("홈 · 그룹 리스트") }
-        composable<EmptyHomeRoute> { Placeholder("빈 홈 · 첫 그룹 만들기", showMascot = true) }
-        composable<GroupDetailRoute> { entry ->
-            val args = entry.toRoute<GroupDetailRoute>()
-            Placeholder("그룹 상세\n${args.groupId}")
+        composable<SplashRoute> {
+            SplashScreen(onFinish = { navController.navigate(HomeRoute) })
+        }
+        composable<HomeRoute> {
+            HomeScreen(
+                onOpenGroup = { groupId -> navController.navigate(GroupDetailRoute(groupId)) },
+                onOpenSession = { sessionId -> navController.navigate(SessionRoute(sessionId)) },
+                onCreateGroup = { navController.navigate(SessionCreateRoute) },
+            )
+        }
+        composable<EmptyHomeRoute> {
+            EmptyHomeScreen(onCreateGroup = { navController.navigate(SessionCreateRoute) })
+        }
+        composable<GroupDetailRoute> {
+            GroupDetailScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSession = { sessionId -> navController.navigate(SessionRoute(sessionId)) },
+                onCreateSession = { navController.navigate(SessionCreateRoute) },
+            )
         }
 
-        composable<SessionCreateRoute> { Placeholder("새 세션 만들기") }
+        composable<SessionCreateRoute> {
+            SessionCreateScreen(
+                onSessionCreated = { sessionId -> navController.navigate(WhenRoute(sessionId)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
         composable<WhenRoute> { entry ->
             val args = entry.toRoute<WhenRoute>()
-            Placeholder("언제 만날까?\n${args.sessionId}")
+            WhenScreen(
+                sessionId = args.sessionId,
+                onConfirmed = { navController.navigate(SessionRoute(args.sessionId)) },
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<SessionRoute> { entry ->
             val args = entry.toRoute<SessionRoute>()
-            Placeholder("세션 · 차수 탭\n${args.sessionId}")
+            StagesAScreen(
+                sessionId = args.sessionId,
+                onBack = { navController.popBackStack() },
+                onConfirm = { sessionId, stageId ->
+                    navController.navigate(ConfirmedRoute(sessionId, stageId))
+                },
+                onAddPlace = { navController.navigate(SessionFlowRoute(args.sessionId)) },
+            )
         }
         composable<SessionFlowRoute> { entry ->
             val args = entry.toRoute<SessionFlowRoute>()
-            Placeholder("세션 · 흐름\n${args.sessionId}")
+            StagesBScreen(
+                sessionId = args.sessionId,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<ConfirmedRoute> { entry ->
             val args = entry.toRoute<ConfirmedRoute>()
-            Placeholder("확정!\n${args.sessionId} / ${args.stageId}", showMascot = true)
+            ConfirmedScreen(
+                sessionId = args.sessionId,
+                stageId = args.stageId,
+                onBack = { navController.popBackStack() },
+                onShare = { navController.navigate(ShareCardRoute(args.sessionId)) },
+            )
         }
 
-        composable<ArchiveRoute> { Placeholder("아카이브") }
+        composable<ArchiveRoute> {
+            ArchiveScreen(onOpenMemory = { memoryId -> navController.navigate(MemoryRoute(memoryId)) })
+        }
         composable<MemoryRoute> { entry ->
             val args = entry.toRoute<MemoryRoute>()
-            Placeholder("추억\n${args.memoryId}")
+            MemoryScreen(
+                memoryId = args.memoryId,
+                onBack = { navController.popBackStack() },
+                onShare = { groupId -> navController.navigate(StoryExportRoute(groupId)) },
+            )
         }
 
-        composable<MeRoute> { Placeholder("나 · 설정") }
+        composable<MeRoute> { MeScreen() }
 
         composable<ShareCardRoute> { entry ->
             val args = entry.toRoute<ShareCardRoute>()
-            Placeholder("카톡 공유 카드\n${args.sessionId}")
+            KakaoShareScreen(
+                sessionId = args.sessionId,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<StoryExportRoute> { entry ->
             val args = entry.toRoute<StoryExportRoute>()
-            Placeholder("인스타 스토리\n${args.groupId}")
-        }
-    }
-}
-
-@Composable
-private fun Placeholder(label: String, showMascot: Boolean = false) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (showMascot) {
-                    PincockMascot(mood = KokiMood.HAPPY, modifier = Modifier.padding(8.dp))
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                Text(
-                    text = "placeholder · feature 모듈 작업 대기",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            IGStoryScreen(
+                groupId = args.groupId,
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }
