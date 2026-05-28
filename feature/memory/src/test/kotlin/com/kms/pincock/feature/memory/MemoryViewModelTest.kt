@@ -4,13 +4,21 @@ import androidx.lifecycle.SavedStateHandle
 import com.kms.pincock.core.data.repository.MemoryRepository
 import com.kms.pincock.core.data.seed.SeedMemories
 import com.kms.pincock.core.model.Memory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 private class FakeMemRepo(private val data: MutableStateFlow<List<Memory>>) : MemoryRepository {
@@ -22,7 +30,18 @@ private class FakeMemRepo(private val data: MutableStateFlow<List<Memory>>) : Me
         data.map { it.groupBy { m -> m.groupId } }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MemoryViewModelTest {
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun buildViewModel(
         memoryId: String,
@@ -37,6 +56,7 @@ class MemoryViewModelTest {
     fun `known id resolves to Success`() = runTest {
         val target = SeedMemories.ALL.first()
         val vm = buildViewModel(target.id)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it !is MemoryUiState.Loading }
         assertTrue(state is MemoryUiState.Success)
         assertEquals(target.id, (state as MemoryUiState.Success).memory.id)
@@ -45,6 +65,7 @@ class MemoryViewModelTest {
     @Test
     fun `unknown id yields NotFound`() = runTest {
         val vm = buildViewModel("no_such_id")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it !is MemoryUiState.Loading }
         assertTrue(state is MemoryUiState.NotFound)
     }
@@ -53,6 +74,7 @@ class MemoryViewModelTest {
     fun `memory fields match seed data`() = runTest {
         val target = SeedMemories.ALL.first()
         val vm = buildViewModel(target.id)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it is MemoryUiState.Success } as MemoryUiState.Success
         assertEquals(target.placeName, state.memory.placeName)
         assertEquals(target.groupName, state.memory.groupName)
@@ -62,6 +84,7 @@ class MemoryViewModelTest {
     @Test
     fun `empty repository yields NotFound`() = runTest {
         val vm = buildViewModel("m_wine524", memories = emptyList())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it !is MemoryUiState.Loading }
         assertTrue(state is MemoryUiState.NotFound)
     }
