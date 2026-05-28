@@ -43,6 +43,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     implementation(libs.coil.compose)
+    implementation(libs.kotlinx.datetime)
 
     testImplementation(libs.junit)
 }
