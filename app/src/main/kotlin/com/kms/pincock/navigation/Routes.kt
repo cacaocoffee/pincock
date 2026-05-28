@@ -43,4 +43,9 @@ val FullscreenRouteNames: Set<String> = setOf(
     ShareCardRoute::class.qualifiedName!!,
     StoryExportRoute::class.qualifiedName!!,
     EmptyHomeRoute::class.qualifiedName!!,
+    // Immersive session-flow steps hide the bottom bar. SessionCreateRoute is
+    // intentionally excluded: it is the PIN tab root and must keep the bar.
+    WhenRoute::class.qualifiedName!!,
+    SessionRoute::class.qualifiedName!!,
+    SessionFlowRoute::class.qualifiedName!!,
 )
