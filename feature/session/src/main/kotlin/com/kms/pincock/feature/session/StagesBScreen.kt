@@ -18,9 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,7 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -412,9 +416,11 @@ fun PlaceAddSheet(
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
     PlaceAddContent(
         state = state,
-        onPaste = { viewModel.onUrlChange("https://place.map.kakao.com/27381") },
+        onUrlChange = viewModel::onUrlChange,
+        onPaste = { clipboard.getText()?.text?.let(viewModel::onUrlChange) },
         onSubmit = { viewModel.submit(onDismiss) },
         onClose = onDismiss,
     )
@@ -423,6 +429,7 @@ fun PlaceAddSheet(
 @Composable
 fun PlaceAddContent(
     state: PlaceAddUiState,
+    onUrlChange: (String) -> Unit,
     onPaste: () -> Unit,
     onSubmit: () -> Unit,
     onClose: () -> Unit,
@@ -437,27 +444,32 @@ fun PlaceAddContent(
         Text("카카오·네이버 지도에서 공유 → URL", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
 
         Text("지도 URL", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 18.dp))
-        Row(
+        OutlinedTextField(
+            value = state.url,
+            onValueChange = onUrlChange,
             modifier = Modifier
                 .padding(top = 8.dp)
+                .fillMaxWidth(),
+            singleLine = true,
+            placeholder = {
+                Text(
+                    "https://place.map.kakao.com/…",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = cs.onSurfaceVariant,
+                )
+            },
+            leadingIcon = { Text("🔗", fontSize = 16.sp) },
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        Row(
+            modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(cs.background)
-                .border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.End,
         ) {
-            Text("🔗", fontSize = 16.sp)
-            Text(
-                state.url.ifBlank { "https://place.map.kakao.com/…" },
-                fontSize = 13.sp,
-                color = cs.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            PincockButton("붙여넣기", onClick = onPaste, variant = BtnVariant.INK, size = BtnSize.SM)
+            PincockButton("📋 붙여넣기", onClick = onPaste, variant = BtnVariant.GHOST, size = BtnSize.SM)
         }
 
         Row(
@@ -521,5 +533,5 @@ private fun StagesBPreviewDark() = PincockPreview(true) {
 @Preview(name = "PlaceAdd Light")
 @Composable
 private fun PlaceAddPreviewLight() = PincockPreview(false) {
-    PlaceAddContent(PlaceAddUiState(url = "https://place.map.kakao.com/27381"), {}, {}, {})
+    PlaceAddContent(PlaceAddUiState(url = "https://place.map.kakao.com/27381"), {}, {}, {}, {})
 }
