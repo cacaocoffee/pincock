@@ -37,7 +37,20 @@ class KakaoShareViewModel @Inject constructor(
         initialValue = KakaoShareUiState.Loading,
     )
 
-    fun onShare() {
-        // Kakao SDK share intent would be triggered here in a real implementation.
+    /**
+     * Plain-text share payload sent via an Android ACTION_SEND intent at the UI layer.
+     * (Real Kakao SDK integration is out of scope — no API key.)
+     */
+    fun shareText(): String {
+        val s = uiState.value as? KakaoShareUiState.Success ?: return "핀콕 약속 카드"
+        val session = s.session
+        val date = "${session.date.monthNumber}/${session.date.dayOfMonth}"
+        val time = session.startTime?.let { "%02d:%02d".format(it.hour, it.minute) }.orEmpty()
+        return buildString {
+            appendLine("📌 [${s.groupName}] ${session.title} ${session.emoji}")
+            appendLine("📅 $date${if (time.isNotEmpty()) " $time" else ""}")
+            appendLine("👥 ${session.attendeeCount}/${session.totalMembers} 참여")
+            append("핀콕에서 자세히 보기")
+        }
     }
 }

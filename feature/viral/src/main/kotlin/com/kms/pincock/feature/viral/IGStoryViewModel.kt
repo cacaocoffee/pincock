@@ -44,11 +44,17 @@ class IGStoryViewModel @Inject constructor(
         initialValue = IGStoryUiState.Loading,
     )
 
-    fun onSaveStory() {
-        // Export-to-image + IG share intent would be triggered here.
-    }
-
-    fun onShare() {
-        // Generic share sheet intent would be triggered here.
+    /**
+     * Plain-text share payload sent via an Android ACTION_SEND intent at the UI layer.
+     * (Real IG story image export is out of scope.)
+     */
+    fun shareText(): String {
+        val s = uiState.value as? IGStoryUiState.Success ?: return "핀콕"
+        val st = s.stats
+        return buildString {
+            appendLine("✨ ${s.group.name}")
+            appendLine("🗓 ${st.meetingCount}번의 모임 · 📸 ${st.photoCount}장")
+            append("⭐️ 평균 ${"%.1f".format(st.avgRating)}")
+        }
     }
 }

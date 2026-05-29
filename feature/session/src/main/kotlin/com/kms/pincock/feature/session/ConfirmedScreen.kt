@@ -1,5 +1,8 @@
 package com.kms.pincock.feature.session
 
+import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import javax.inject.Inject
 
 /* ---------- State ---------------------------------------------------------- */
@@ -71,6 +80,8 @@ data class ConfirmedUiState(
     val placeTag: String = "",
     val placeEmoji: String = "🍷",
     val placeSeed: Int = 0,
+    val shareText: String = "",
+    val eventEpochMillis: Long? = null,
     val loading: Boolean = true,
 )
 
@@ -102,17 +113,27 @@ class ConfirmedViewModel @Inject constructor(
                 ConfirmedUiState(),
             )
 
-    private fun buildState(session: Session?, stage: Stage?, place: Place?): ConfirmedUiState =
-        ConfirmedUiState(
-            dateLabel = "5/24 (토) ${session?.startTime?.formatHm() ?: "19:00"}",
+    private fun buildState(session: Session?, stage: Stage?, place: Place?): ConfirmedUiState {
+        val dateLabel = "5/24 (토) ${session?.startTime?.formatHm() ?: "19:00"}"
+        val placeName = place?.name ?: "연남동 와인바"
+        val epochMillis = session?.let { s ->
+            s.startTime?.let { t ->
+                LocalDateTime(s.date, t).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+            }
+        }
+        return ConfirmedUiState(
+            dateLabel = dateLabel,
             groupLabel = "대학 친구들 · ${session?.attendeeCount ?: 5}명 참여",
             attendeeNames = listOf("지", "민", "혜", "도", "경"),
-            placeName = place?.name ?: "연남동 와인바",
+            placeName = placeName,
             placeTag = place?.tag ?: "🍷 와인바",
             placeEmoji = place?.emoji ?: stage?.emoji ?: "🍷",
             placeSeed = place?.seed ?: 0,
+            shareText = "📌 $placeName · $dateLabel\n핀콕에서 자세히 보기",
+            eventEpochMillis = epochMillis,
             loading = false,
         )
+    }
 }
 
 /* ---------- Stateful entry point (ConfirmedA wired) ------------------------ */
@@ -126,7 +147,27 @@ fun ConfirmedScreen(
     viewModel: ConfirmedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConfirmedAContent(state = state, onBack = onBack, onShare = onShare)
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    ConfirmedAContent(
+        state = state,
+        onBack = onBack,
+        onShare = onShare,
+        onAddCalendar = { addToCalendar(context, state.placeName, state.eventEpochMillis) },
+        onCopyLink = { clipboard.setText(AnnotatedString(state.shareText)) },
+    )
+}
+
+/** Opens the system calendar app's "new event" UI prefilled with the confirmed place/time. */
+private fun addToCalendar(context: Context, title: String, beginMillis: Long?) {
+    val intent = Intent(Intent.ACTION_INSERT).apply {
+        data = CalendarContract.Events.CONTENT_URI
+        putExtra(CalendarContract.Events.TITLE, title)
+        beginMillis?.let { putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it) }
+    }
+    if (intent.resolveActivity(context.packageManager) != null) {
+        context.startActivity(intent)
+    }
 }
 
 /* ---------- A — celebration hero ------------------------------------------- */
@@ -136,6 +177,8 @@ fun ConfirmedAContent(
     state: ConfirmedUiState,
     onBack: () -> Unit,
     onShare: () -> Unit,
+    onAddCalendar: () -> Unit = {},
+    onCopyLink: () -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -212,8 +255,8 @@ fun ConfirmedAContent(
                 modifier = Modifier.height(52.dp),
             )
             Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PincockButton("📅 캘린더", onClick = {}, variant = BtnVariant.OUTLINE, modifier = Modifier.weight(1f))
-                PincockButton("🔗 링크 복사", onClick = {}, variant = BtnVariant.OUTLINE, modifier = Modifier.weight(1f))
+                PincockButton("📅 캘린더", onClick = onAddCalendar, variant = BtnVariant.OUTLINE, modifier = Modifier.weight(1f))
+                PincockButton("🔗 링크 복사", onClick = onCopyLink, variant = BtnVariant.OUTLINE, modifier = Modifier.weight(1f))
             }
         }
     }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,7 +81,13 @@ fun IGStoryScreen(
     viewModel: IGStoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    IGStoryContent(state = state, onBack = onBack, onSaveStory = viewModel::onSaveStory, onShare = viewModel::onShare)
+    val context = LocalContext.current
+    IGStoryContent(
+        state = state,
+        onBack = onBack,
+        onSaveStory = { context.shareText(viewModel.shareText()) },
+        onShare = { context.shareText(viewModel.shareText()) },
+    )
 }
 
 /* ── Stateless Content ────────────────────────────────────────────────────── */
