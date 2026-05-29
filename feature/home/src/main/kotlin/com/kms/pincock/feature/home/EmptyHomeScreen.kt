@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -175,8 +176,9 @@ fun EmptyHomeContent(
 @Composable
 fun EmptyHomeScreen() {
     val vm: HomeViewModel = hiltViewModel()
+    val state by vm.uiState.collectAsStateWithLifecycle()
     var showCreate by remember { mutableStateOf(false) }
-    EmptyHomeContent(userName = "지우", onCreateGroup = { showCreate = true })
+    EmptyHomeContent(userName = state.userName.ifBlank { "게스트" }, onCreateGroup = { showCreate = true })
     if (showCreate) {
         ModalBottomSheet(
             onDismissRequest = { showCreate = false },
