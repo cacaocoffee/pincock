@@ -199,7 +199,17 @@ fun ConfirmedAContent(
 ) {
     val cs = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
-        PincockTopBar(onBack = onBack, actions = { PincockIconButton(onClick = onShare) { Text("↗") } })
+        PincockTopBar(onBack = onBack, actions = { PincockIconButton(onClick = onShare, contentDescription = "공유") { Text("↗") } })
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                PincockMascot(mood = KokiMood.THINKING, modifier = Modifier.size(72.dp))
+            }
+        } else {
         ScreenBody(horizontalPadding = 20.dp) {
             PincockCard(tone = CardTone.WARM, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Column(
@@ -274,6 +284,7 @@ fun ConfirmedAContent(
                 PincockButton("🔗 링크 복사", onClick = onCopyLink, variant = BtnVariant.OUTLINE, modifier = Modifier.weight(1f))
             }
         }
+        }
     }
 }
 
@@ -301,7 +312,7 @@ fun ConfirmedBContent(
         ItineraryStep("21:00", "2차는 그때 정해요", "maybe 이자카야?", muted = true),
     )
     Column(modifier = Modifier.fillMaxWidth()) {
-        PincockTopBar(title = "확정 완료", onBack = onBack, actions = { PincockIconButton(onClick = onShare) { Text("↗") } })
+        PincockTopBar(title = "확정 완료", onBack = onBack, actions = { PincockIconButton(onClick = onShare, contentDescription = "공유") { Text("↗") } })
         ScreenBody(horizontalPadding = 20.dp) {
             PincockCard(tone = CardTone.SOFT) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

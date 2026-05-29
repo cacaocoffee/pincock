@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.SessionRepository
+import com.kms.pincock.core.designsystem.component.KokiMood
+import com.kms.pincock.core.designsystem.component.PincockMascot
 import com.kms.pincock.core.designsystem.theme.PincockTheme
 import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Session
@@ -230,7 +232,17 @@ fun WhenAContent(
     val cs = MaterialTheme.colorScheme
     val ext = PincockTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
-        PincockTopBar(onBack = onBack, actions = { PincockIconButton(onClick = {}) { Text("⋯") } })
+        PincockTopBar(onBack = onBack, actions = { PincockIconButton(onClick = {}, contentDescription = "더보기") { Text("⋯") } })
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                PincockMascot(mood = KokiMood.THINKING, modifier = Modifier.size(72.dp))
+            }
+        } else {
         ScreenBody(horizontalPadding = 20.dp) {
             Text(
                 "STEP 1 · 날짜",
@@ -394,6 +406,7 @@ fun WhenAContent(
                 modifier = Modifier.height(52.dp),
             )
         }
+        }
     }
 }
 
@@ -481,7 +494,7 @@ fun WhenBContent(
     )
     val max = 6
     Column(modifier = Modifier.fillMaxWidth()) {
-        PincockTopBar(title = "언제 만날까?", onBack = onBack, actions = { PincockIconButton(onClick = {}) { Text("↗") } })
+        PincockTopBar(title = "언제 만날까?", onBack = onBack, actions = { PincockIconButton(onClick = {}, contentDescription = "공유") { Text("↗") } })
         ScreenBody(horizontalPadding = 20.dp) {
             PincockCard(tone = CardTone.WARM) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

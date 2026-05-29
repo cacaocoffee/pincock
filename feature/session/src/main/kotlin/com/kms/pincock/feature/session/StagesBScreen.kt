@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +51,8 @@ import androidx.lifecycle.viewModelScope
 import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
+import com.kms.pincock.core.designsystem.component.KokiMood
+import com.kms.pincock.core.designsystem.component.PincockMascot
 import com.kms.pincock.core.designsystem.theme.PincockTheme
 import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Session
@@ -207,10 +212,20 @@ fun StagesBContent(
             title = state.sessionTitle,
             onBack = onBack,
             actions = {
-                PincockIconButton(onClick = {}) { Text("↗") }
-                PincockIconButton(onClick = {}) { Text("⋯") }
+                PincockIconButton(onClick = {}, contentDescription = "공유") { Text("↗") }
+                PincockIconButton(onClick = {}, contentDescription = "더보기") { Text("⋯") }
             },
         )
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                PincockMascot(mood = KokiMood.THINKING, modifier = Modifier.size(72.dp))
+            }
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -234,6 +249,7 @@ fun StagesBContent(
                     onAddPlace = { onAddPlace(stage.id) },
                 )
             }
+        }
         }
     }
 }
@@ -367,10 +383,10 @@ private fun MiniPlaceCard(place: PlaceItem, index: Int, top: Boolean) {
             Text(place.tag, fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(
-                    modifier = Modifier.clip(CircleShape).background(ext.successTint).padding(horizontal = 7.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(CircleShape).background(ext.successTint).semantics { contentDescription = "추천" }.padding(horizontal = 7.dp, vertical = 2.dp),
                 ) { Text("▲ ${place.upvotes}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ext.success) }
                 Box(
-                    modifier = Modifier.clip(CircleShape).background(cs.surfaceVariant).padding(horizontal = 7.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(CircleShape).background(cs.surfaceVariant).semantics { contentDescription = "비추천" }.padding(horizontal = 7.dp, vertical = 2.dp),
                 ) { Text("▼ ${place.downvotes}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant) }
             }
         }
@@ -445,10 +461,10 @@ fun PlaceAddContent(
 ) {
     val cs = MaterialTheme.colorScheme
     val ext = PincockTheme.colors
-    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+    Column(modifier = Modifier.imePadding().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("📌 장소 제안", style = MaterialTheme.typography.headlineSmall)
-            PincockIconButton(onClick = onClose) { Text("✕") }
+            PincockIconButton(onClick = onClose, contentDescription = "닫기") { Text("✕") }
         }
         Text("카카오·네이버 지도에서 공유 → URL", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
 

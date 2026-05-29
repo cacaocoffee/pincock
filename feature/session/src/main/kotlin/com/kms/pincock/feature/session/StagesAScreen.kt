@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +40,8 @@ import androidx.lifecycle.viewModelScope
 import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
+import com.kms.pincock.core.designsystem.component.KokiMood
+import com.kms.pincock.core.designsystem.component.PincockMascot
 import com.kms.pincock.core.designsystem.theme.PincockTheme
 import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Place
@@ -246,8 +250,18 @@ fun StagesAContent(
         PincockTopBar(
             title = state.sessionTitle,
             onBack = onBack,
-            actions = { PincockIconButton(onClick = {}) { Text("⋯") } },
+            actions = { PincockIconButton(onClick = {}, contentDescription = "더보기") { Text("⋯") } },
         )
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                PincockMascot(mood = KokiMood.THINKING, modifier = Modifier.size(72.dp))
+            }
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -346,6 +360,7 @@ fun StagesAContent(
                 PincockButton("다음 →", onClick = onNext, variant = BtnVariant.GHOST, enabled = canNext, modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
@@ -447,6 +462,7 @@ internal fun VoteCardCompact(
                     .clip(CircleShape)
                     .background(ext.successTint)
                     .clickable(onClick = onUpvote)
+                    .semantics { contentDescription = "추천" }
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text("▲ ${place.upvotes}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ext.success)
@@ -456,6 +472,7 @@ internal fun VoteCardCompact(
                     .clip(CircleShape)
                     .background(cs.surfaceVariant)
                     .clickable(onClick = onDownvote)
+                    .semantics { contentDescription = "비추천" }
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
                 Text("▼ ${place.downvotes}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
