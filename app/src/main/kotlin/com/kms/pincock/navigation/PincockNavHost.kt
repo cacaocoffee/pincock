@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -129,7 +130,15 @@ fun PincockNavHost(
             )
         }
 
-        composable<MeRoute> { MeScreen() }
+        composable<MeRoute> {
+            MeScreen(
+                onSignedOut = {
+                    navController.navigate(LoginRoute) {
+                        popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                    }
+                },
+            )
+        }
 
         composable<ShareCardRoute> { entry ->
             val args = entry.toRoute<ShareCardRoute>()
