@@ -1,9 +1,11 @@
 package com.kms.pincock.me
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -32,35 +34,49 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class MeUiState(
     val userName: String = "게스트",
     val settings: List<String> = DEFAULT_SETTINGS,
 ) {
     companion object {
-        val DEFAULT_SETTINGS = listOf("알림", "테마", "개인정보", "도움말", "로그아웃")
+        const val LOGOUT_LABEL = "로그아웃"
+        val DEFAULT_SETTINGS = listOf("알림", "테마", "개인정보", "도움말", LOGOUT_LABEL)
     }
 }
 
 @HiltViewModel
 class MeViewModel @Inject constructor(
-    authRepository: AuthRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
     val uiState: StateFlow<MeUiState> =
         authRepository.currentUser
             .map { user -> MeUiState(userName = user?.name ?: "게스트") }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeUiState())
+
+    fun signOut(onSignedOut: () -> Unit) {
+        viewModelScope.launch {
+            authRepository.signOut()
+            onSignedOut()
+        }
+    }
 }
 
 @Composable
-fun MeScreen() {
+fun MeScreen(onSignedOut: () -> Unit) {
     val vm: MeViewModel = hiltViewModel()
     val state by vm.uiState.collectAsStateWithLifecycle()
-    MeContent(state = state)
+    MeContent(
+        state = state,
+        onSettingClick = { label ->
+            if (label == MeUiState.LOGOUT_LABEL) vm.signOut(onSignedOut)
+        },
+    )
 }
 
 @Composable
-fun MeContent(state: MeUiState) {
+fun MeContent(state: MeUiState, onSettingClick: (String) -> Unit = {}) {
     ScreenBody {
         PincockTopBar(title = "나", kicker = "MY", large = true)
         Spacer(Modifier.height(8.dp))
@@ -80,7 +96,10 @@ fun MeContent(state: MeUiState) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSettingClick(label) }
+                        .padding(vertical = 12.dp),
                 )
                 if (index != state.settings.lastIndex) HorizontalDivider()
             }
