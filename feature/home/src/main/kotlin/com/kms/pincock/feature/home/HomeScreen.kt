@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -469,7 +470,7 @@ fun CreateGroupSheet(
     val cs = MaterialTheme.colorScheme
     var name by remember { mutableStateOf("") }
     var emoji by remember { mutableStateOf(GROUP_EMOJIS.first()) }
-    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+    Column(modifier = Modifier.imePadding().padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
         Text("새 그룹 만들기", style = MaterialTheme.typography.headlineSmall)
         Text(
             "함께 약속 잡을 친구들을 모아요",

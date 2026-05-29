@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,17 +98,12 @@ fun IGStoryContent(
     onSaveStory: () -> Unit,
     onShare: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            PincockTopBar(title = "인스타 스토리", onBack = onBack)
-        },
-    ) { innerPadding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        PincockTopBar(title = "인스타 스토리", onBack = onBack)
         when (state) {
             is IGStoryUiState.Loading -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     PincockMascot(mood = KokiMood.THINKING, modifier = Modifier.size(80.dp))
@@ -118,9 +112,7 @@ fun IGStoryContent(
 
             is IGStoryUiState.Error -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -141,9 +133,7 @@ fun IGStoryContent(
                     stats = state.stats,
                     onSaveStory = onSaveStory,
                     onShare = onShare,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }

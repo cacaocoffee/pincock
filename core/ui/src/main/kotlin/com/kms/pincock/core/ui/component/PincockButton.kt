@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -98,6 +100,7 @@ fun PincockIconButton(
     onClick: () -> Unit,
     variant: BtnVariant = BtnVariant.GHOST,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
     val look = lookForVariant(variant)
@@ -108,6 +111,11 @@ fun PincockIconButton(
             .then(
                 if (look.borderWidth > 0.dp)
                     Modifier.border(look.borderWidth, look.borderColor, CircleShape)
+                else Modifier
+            )
+            .then(
+                if (contentDescription != null)
+                    Modifier.semantics { this.contentDescription = contentDescription }
                 else Modifier
             )
             .background(look.bg)

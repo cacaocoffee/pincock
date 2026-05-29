@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,17 +79,12 @@ fun KakaoShareContent(
     onBack: () -> Unit,
     onShare: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            PincockTopBar(title = "카카오 공유", onBack = onBack)
-        },
-    ) { innerPadding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        PincockTopBar(title = "카카오 공유", onBack = onBack)
         when (state) {
             is KakaoShareUiState.Loading -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     PincockMascot(
@@ -102,9 +96,7 @@ fun KakaoShareContent(
 
             is KakaoShareUiState.Error -> {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -124,9 +116,7 @@ fun KakaoShareContent(
                     session = state.session,
                     groupName = state.groupName,
                     onShare = onShare,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
