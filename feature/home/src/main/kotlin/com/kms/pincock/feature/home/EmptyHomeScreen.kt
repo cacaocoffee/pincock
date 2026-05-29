@@ -16,10 +16,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,9 +171,24 @@ fun EmptyHomeContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EmptyHomeScreen(onCreateGroup: () -> Unit) {
-    EmptyHomeContent(userName = "지우", onCreateGroup = onCreateGroup)
+fun EmptyHomeScreen() {
+    val vm: HomeViewModel = hiltViewModel()
+    var showCreate by remember { mutableStateOf(false) }
+    EmptyHomeContent(userName = "지우", onCreateGroup = { showCreate = true })
+    if (showCreate) {
+        ModalBottomSheet(
+            onDismissRequest = { showCreate = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            CreateGroupSheet(
+                onCreate = { name, emoji -> vm.createGroup(name, emoji) },
+                onDismiss = { showCreate = false },
+            )
+        }
+    }
 }
 
 /* ---------- Previews ----------------------------------------------------- */

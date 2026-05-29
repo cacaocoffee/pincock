@@ -62,11 +62,10 @@ fun PincockNavHost(
             HomeScreen(
                 onOpenGroup = { groupId -> navController.navigate(GroupDetailRoute(groupId)) },
                 onOpenSession = { sessionId -> navController.navigate(SessionRoute(sessionId)) },
-                onCreateGroup = { navController.navigate(SessionCreateRoute) },
             )
         }
         composable<EmptyHomeRoute> {
-            EmptyHomeScreen(onCreateGroup = { navController.navigate(SessionCreateRoute) })
+            EmptyHomeScreen()
         }
         composable<GroupDetailRoute> {
             GroupDetailScreen(
