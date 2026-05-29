@@ -158,15 +158,22 @@ fun ConfirmedScreen(
     )
 }
 
-/** Opens the system calendar app's "new event" UI prefilled with the confirmed place/time. */
+/**
+ * Opens the system calendar app's "new event" UI prefilled with the confirmed place/time.
+ * We do NOT use resolveActivity() to guard — on targetSdk 30+ it is subject to package
+ * visibility filtering and returns null even when a calendar app exists, silently disabling
+ * the button. startActivity() on an implicit intent is exempt; we catch the no-handler case.
+ */
 private fun addToCalendar(context: Context, title: String, beginMillis: Long?) {
     val intent = Intent(Intent.ACTION_INSERT).apply {
         data = CalendarContract.Events.CONTENT_URI
         putExtra(CalendarContract.Events.TITLE, title)
         beginMillis?.let { putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it) }
     }
-    if (intent.resolveActivity(context.packageManager) != null) {
+    try {
         context.startActivity(intent)
+    } catch (_: android.content.ActivityNotFoundException) {
+        // No calendar app installed — no-op (mock build).
     }
 }
 
