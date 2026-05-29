@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,7 +38,8 @@ import com.kms.pincock.core.designsystem.component.KokiMood
 import com.kms.pincock.core.designsystem.component.PincockMascot
 import com.kms.pincock.core.model.Session
 import com.kms.pincock.core.model.SessionStatus
-import com.kms.pincock.core.designsystem.theme.PincockTheme
+import com.kms.pincock.core.model.dateLabelKo
+import com.kms.pincock.core.model.hhmm
 import com.kms.pincock.core.ui.component.PincockButton
 import com.kms.pincock.core.ui.component.BtnVariant
 import com.kms.pincock.core.ui.component.PincockTopBar
@@ -140,7 +140,6 @@ private fun KakaoShareSuccessBody(
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ext = PincockTheme.colors
     val cs = MaterialTheme.colorScheme
 
     Column(modifier = modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -188,13 +187,8 @@ private fun KakaoShareSuccessBody(
                             letterSpacing = 0.08.sp,
                         )
                         Spacer(Modifier.height(4.dp))
-                        val dateLabel = with(session) {
-                            "${date.monthNumber}/${date.dayOfMonth} · ${
-                                startTime?.let { String.format("%02d:%02d", it.hour, it.minute) } ?: ""
-                            }"
-                        }
                         Text(
-                            text = dateLabel,
+                            text = session.dateLabelKo(),
                             style = MaterialTheme.typography.titleLarge,
                             color = Color.White,
                         )
@@ -210,53 +204,34 @@ private fun KakaoShareSuccessBody(
 
                 /* Body */
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    /* Stage rows (up to 2) */
-                    val stageItems = listOf(
-                        Triple("🍷", "1차", session.stageIds.getOrNull(0)?.let { "연남동 와인바" } ?: session.title),
-                        Triple("🍶", "2차", session.stageIds.getOrNull(1)?.let { "홍대 이자카야" } ?: ""),
-                    )
-
-                    stageItems.forEachIndexed { idx, (emoji, round, place) ->
-                        if (place.isBlank()) return@forEachIndexed
-                        if (idx > 0) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 10.dp),
-                                color = cs.outlineVariant,
-                            )
+                    /* Single meeting row — driven by the real session (no fabricated places) */
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(cs.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(text = session.emoji, fontSize = 16.sp)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (idx == 0) cs.primaryContainer else ext.softSurface,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(text = emoji, fontSize = 16.sp)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            session.startTime?.let { t ->
                                 Text(
-                                    text = "$round · ${
-                                        session.startTime?.let {
-                                            val h = it.hour + (idx * 2)
-                                            String.format("%02d:00", h)
-                                        } ?: ""
-                                    }",
+                                    text = t.hhmm(),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (idx == 0) cs.primary else cs.onSurfaceVariant,
+                                    color = cs.primary,
                                     letterSpacing = 0.04.sp,
                                 )
-                                Text(
-                                    text = place,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
                             }
+                            Text(
+                                text = session.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
 
