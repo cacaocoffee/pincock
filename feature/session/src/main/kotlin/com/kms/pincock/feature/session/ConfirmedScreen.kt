@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,14 +36,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
 import com.kms.pincock.core.designsystem.component.KokiMood
 import com.kms.pincock.core.designsystem.component.PincockMascot
 import com.kms.pincock.core.designsystem.theme.PincockTheme
+import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Place
 import com.kms.pincock.core.model.Session
 import com.kms.pincock.core.model.Stage
+import com.kms.pincock.core.model.dateLabelKo
 import com.kms.pincock.core.ui.component.AvatarStack
 import com.kms.pincock.core.ui.component.AvatarSize
 import com.kms.pincock.core.ui.component.BtnVariant
@@ -91,6 +95,7 @@ class ConfirmedViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
     private val placeRepository: PlaceRepository,
+    private val groupRepository: GroupRepository,
 ) : ViewModel() {
 
     private val sessionId: String = savedStateHandle.get<String>("sessionId").orEmpty()
@@ -105,7 +110,11 @@ class ConfirmedViewModel @Inject constructor(
                 combine(
                     sessionRepository.observeSession(sessionId),
                     placeFlow,
-                ) { session, place -> buildState(session, stage, place) }
+                    groupRepository.observeGroups(),
+                ) { session, place, groups ->
+                    val group = groups.firstOrNull { it.id == session?.groupId }
+                    buildState(session, stage, place, group)
+                }
             }
             .stateIn(
                 viewModelScope,
@@ -113,8 +122,8 @@ class ConfirmedViewModel @Inject constructor(
                 ConfirmedUiState(),
             )
 
-    private fun buildState(session: Session?, stage: Stage?, place: Place?): ConfirmedUiState {
-        val dateLabel = "5/24 (토) ${session?.startTime?.formatHm() ?: "19:00"}"
+    private fun buildState(session: Session?, stage: Stage?, place: Place?, group: Group?): ConfirmedUiState {
+        val dateLabel = session?.dateLabelKo() ?: ""
         val placeName = place?.name ?: "연남동 와인바"
         val epochMillis = session?.let { s ->
             s.startTime?.let { t ->
@@ -123,7 +132,8 @@ class ConfirmedViewModel @Inject constructor(
         }
         return ConfirmedUiState(
             dateLabel = dateLabel,
-            groupLabel = "대학 친구들 · ${session?.attendeeCount ?: 5}명 참여",
+            groupLabel = "${group?.name ?: ""} · ${session?.attendeeCount ?: 0}명 참여",
+            // TODO: real members when model supports it
             attendeeNames = listOf("지", "민", "혜", "도", "경"),
             placeName = placeName,
             placeTag = place?.tag ?: "🍷 와인바",
@@ -228,20 +238,18 @@ fun ConfirmedAContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(cs.surface)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) {
-                            Text("★ 4.6", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = cs.onSurface)
-                        }
                         PincockChip("10분")
                     }
                 }
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(state.placeName, style = MaterialTheme.typography.headlineSmall)
-                    Text("서울 마포구 연남로 · ${state.placeTag}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    Text(
+                        state.placeTag,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Row(
                         modifier = Modifier.padding(top = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -367,7 +375,13 @@ fun ConfirmedBContent(
                     PlaceVisual(emoji = state.placeEmoji, seed = state.placeSeed, height = 64.dp, width = 64.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(state.placeName, style = MaterialTheme.typography.titleSmall)
-                        Text("서울 마포구 연남로 · ★ 4.6", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(
+                            state.placeTag,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

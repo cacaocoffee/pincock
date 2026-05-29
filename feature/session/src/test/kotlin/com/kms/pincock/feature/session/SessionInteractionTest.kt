@@ -1,6 +1,7 @@
 package com.kms.pincock.feature.session
 
 import androidx.lifecycle.SavedStateHandle
+import com.kms.pincock.core.data.fake.FakeGroupRepository
 import com.kms.pincock.core.data.fake.FakePincockData
 import com.kms.pincock.core.data.fake.FakePlaceRepository
 import com.kms.pincock.core.data.fake.FakeSessionRepository
@@ -68,6 +69,7 @@ class SessionInteractionTest {
             SavedStateHandle(mapOf("sessionId" to "s_hongdae")),
             FakeSessionRepository(data),
             FakePlaceRepository(data),
+            FakeGroupRepository(data),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 

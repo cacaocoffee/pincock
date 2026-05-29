@@ -35,13 +35,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
 import com.kms.pincock.core.designsystem.theme.PincockTheme
+import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Place
 import com.kms.pincock.core.model.Session
 import com.kms.pincock.core.model.Stage
 import com.kms.pincock.core.model.StageStatus
+import com.kms.pincock.core.model.dateLabelKo
 import com.kms.pincock.core.ui.component.BtnVariant
 import com.kms.pincock.core.ui.component.ChipTone
 import com.kms.pincock.core.ui.component.PincockButton
@@ -112,6 +115,7 @@ class StagesAViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
     private val placeRepository: PlaceRepository,
+    private val groupRepository: GroupRepository,
 ) : ViewModel() {
 
     private val sessionId: String = savedStateHandle.get<String>("sessionId").orEmpty()
@@ -122,13 +126,15 @@ class StagesAViewModel @Inject constructor(
             sessionRepository.observeSession(sessionId),
             sessionRepository.observeStagesForSession(sessionId),
             selectedStageId,
-        ) { session, stages, selected ->
-            Triple(session, stages, selected)
-        }.flatMapLatest { (session, stages, selected) ->
+            groupRepository.observeGroups(),
+        ) { session, stages, selected, groups ->
+            val group = groups.firstOrNull { it.id == session?.groupId }
+            StageInputs(session, stages, selected, group)
+        }.flatMapLatest { (session, stages, selected, group) ->
             val active = stages.firstOrNull { it.id == selected } ?: stages.firstOrNull()
             val placesFlow = active?.let { placeRepository.observePlacesForStage(it.id) } ?: flowOf(emptyList())
             placesFlow.let { pf ->
-                pf.map { places -> buildState(session, stages, active, places) }
+                pf.map { places -> buildState(session, stages, active, places, group) }
             }
         }.stateIn(
             viewModelScope,
@@ -148,14 +154,22 @@ class StagesAViewModel @Inject constructor(
         viewModelScope.launch { sessionRepository.confirmStage(stageId, winningPlaceId) }
     }
 
+    private data class StageInputs(
+        val session: Session?,
+        val stages: List<Stage>,
+        val selected: String?,
+        val group: Group?,
+    )
+
     private fun buildState(
         session: Session?,
         stages: List<Stage>,
         active: Stage?,
         places: List<Place>,
+        group: Group?,
     ): StagesAUiState = StagesAUiState(
         sessionTitle = session?.let { "${it.title} ${it.emoji}" } ?: "세션",
-        metaLine = "대학 친구들 · 5/24 (토) 19:00",
+        metaLine = "${group?.name ?: ""} · ${session?.dateLabelKo() ?: ""}",
         dDay = "D-2",
         attendees = session?.let { "${it.attendeeCount}/${it.totalMembers} 참여" } ?: "",
         tabs = stages.map { StageTabItem(it.id, it.order, it.category, it.emoji, it.status) },
@@ -207,6 +221,7 @@ fun StagesAScreen(
         onNext = { if (activeIdx in 0 until state.tabs.lastIndex) viewModel.selectStage(state.tabs[activeIdx + 1].id) },
         canPrev = activeIdx > 0,
         canNext = activeIdx >= 0 && activeIdx < state.tabs.lastIndex,
+        canConfirm = state.places.isNotEmpty() && state.topPlaceId != null,
     )
 }
 
@@ -224,6 +239,7 @@ fun StagesAContent(
     onNext: () -> Unit = {},
     canPrev: Boolean = false,
     canNext: Boolean = false,
+    canConfirm: Boolean = false,
 ) {
     val cs = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -326,7 +342,7 @@ fun StagesAContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PincockButton("← 이전", onClick = onPrev, variant = BtnVariant.GHOST, enabled = canPrev, modifier = Modifier.weight(1f))
-                PincockButton("${state.activeOrder}차 확정", onClick = onConfirmStage, variant = BtnVariant.PRIMARY, modifier = Modifier.weight(1.4f))
+                PincockButton("${state.activeOrder}차 확정", onClick = onConfirmStage, variant = BtnVariant.PRIMARY, enabled = canConfirm, modifier = Modifier.weight(1.4f))
                 PincockButton("다음 →", onClick = onNext, variant = BtnVariant.GHOST, enabled = canNext, modifier = Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))

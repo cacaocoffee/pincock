@@ -34,7 +34,7 @@ class IGStoryViewModel @Inject constructor(
                 checkInCount = memories.sumOf { it.attendeeCount },
                 avgRating = if (memories.isEmpty()) 0f
                             else memories.map { it.moodRating }.average().toFloat(),
-                nextMeetingLabel = "다음 모임은 6/14 토요일!",
+                nextMeetingLabel = "다음 모임을 잡아보세요!",
             )
             IGStoryUiState.Success(group = group, stats = stats)
         }

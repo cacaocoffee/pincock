@@ -2,6 +2,7 @@ package com.kms.pincock.feature.session
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,8 +32,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.SessionRepository
 import com.kms.pincock.core.designsystem.theme.PincockTheme
+import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Session
 import com.kms.pincock.core.ui.component.Avatar
 import com.kms.pincock.core.ui.component.AvatarSize
@@ -47,9 +50,11 @@ import com.kms.pincock.core.ui.component.PincockTopBar
 import com.kms.pincock.core.ui.component.ScreenBody
 import com.kms.pincock.core.ui.preview.PincockPreview
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -70,12 +75,13 @@ data class CandidateDay(
 
 data class WhenUiState(
     val sessionTitle: String = "",
-    val groupLabel: String = "대학 친구들 · 5월 정기 모임",
+    val groupLabel: String = "",
     val total: Int = 6,
     val members: List<MemberResponse> = emptyList(),
     val days: List<CandidateDay> = emptyList(),
     val recommendedLabel: String = "",
     val timeSlots: List<String> = emptyList(),
+    val selectedDayIndex: Int = -1,
     val selectedSlotIndex: Int = 1,
     val loading: Boolean = true,
 ) {
@@ -101,35 +107,65 @@ private val SeedMembers = listOf(
     MemberResponse("하늘", false),
 )
 
+private val TimeSlots = listOf("18:00", "19:00", "20:00", "21:00")
+
 @HiltViewModel
 class WhenViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
+    groupRepository: GroupRepository,
 ) : ViewModel() {
 
     private val sessionId: String = savedStateHandle.get<String>("sessionId").orEmpty()
+    private val selectedDay = MutableStateFlow<Int?>(null)
+    private val selectedSlot = MutableStateFlow(1)
 
     val state: StateFlow<WhenUiState> =
-        sessionRepository.observeSession(sessionId)
-            .map { session -> buildState(session) }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
-                WhenUiState(),
-            )
+        combine(
+            sessionRepository.observeSession(sessionId),
+            groupRepository.observeGroups(),
+            selectedDay,
+            selectedSlot,
+        ) { session, groups, selDay, selSlot ->
+            buildState(session, groups.firstOrNull { it.id == session?.groupId }, selDay, selSlot)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            WhenUiState(),
+        )
 
-    private fun buildState(session: Session?): WhenUiState =
-        WhenUiState(
+    private fun buildState(
+        session: Session?,
+        group: Group?,
+        selDay: Int?,
+        selSlot: Int,
+    ): WhenUiState {
+        val days = SeedDays
+        val dayIndex = selDay ?: days.indexOfFirst { it.best }
+        val recommended = days.getOrNull(dayIndex)?.let { d ->
+            "${d.day}일 (${d.weekday}) · ${TimeSlots.getOrNull(selSlot) ?: ""}"
+        } ?: ""
+        return WhenUiState(
             sessionTitle = session?.title ?: "언제 만날까?",
-            groupLabel = "대학 친구들 · 5월 정기 모임",
+            groupLabel = "${group?.name ?: ""} · ${session?.title ?: ""}",
             total = session?.totalMembers ?: 6,
             members = SeedMembers,
-            days = SeedDays,
-            recommendedLabel = "5월 24일 (토) · 19:00",
-            timeSlots = listOf("18:00", "19:00", "20:00", "21:00"),
-            selectedSlotIndex = 1,
+            days = days,
+            recommendedLabel = recommended,
+            timeSlots = TimeSlots,
+            selectedDayIndex = dayIndex,
+            selectedSlotIndex = selSlot,
             loading = false,
         )
+    }
+
+    fun selectDay(index: Int) {
+        selectedDay.value = index
+    }
+
+    fun selectSlot(index: Int) {
+        selectedSlot.value = index
+    }
 
     fun confirm(onConfirmed: () -> Unit) {
         if (sessionId.isBlank()) {
@@ -137,10 +173,25 @@ class WhenViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            val base = sessionRepository.observeSession(sessionId).first()
+            if (base == null) {
+                onConfirmed()
+                return@launch
+            }
+            val days = SeedDays
+            val dayIndex = selectedDay.value ?: days.indexOfFirst { it.best }
+            val candidate = days.getOrNull(dayIndex)
+            val date = if (candidate != null) {
+                LocalDate(base.date.year, base.date.monthNumber, candidate.day)
+            } else {
+                base.date
+            }
+            val slot = TimeSlots.getOrNull(selectedSlot.value)
+            val time = slot?.split(":")?.let { (h, m) -> LocalTime(h.toInt(), m.toInt()) }
             sessionRepository.setSessionDate(
                 sessionId = sessionId,
-                date = LocalDate(2026, 5, 24),
-                time = LocalTime(19, 0),
+                date = date,
+                time = time,
             )
             onConfirmed()
         }
@@ -161,6 +212,8 @@ fun WhenScreen(
         state = state,
         onBack = onBack,
         onConfirm = { viewModel.confirm(onConfirmed) },
+        onSelectDay = viewModel::selectDay,
+        onSelectSlot = viewModel::selectSlot,
     )
 }
 
@@ -171,6 +224,8 @@ fun WhenAContent(
     state: WhenUiState,
     onBack: () -> Unit,
     onConfirm: () -> Unit,
+    onSelectDay: (Int) -> Unit = {},
+    onSelectSlot: (Int) -> Unit = {},
 ) {
     val cs = MaterialTheme.colorScheme
     val ext = PincockTheme.colors
@@ -263,10 +318,17 @@ fun WhenAContent(
             Text("이번 주 가능한 날", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 26.dp))
             Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                state.days.chunked(7).forEach { week ->
+                state.days.chunked(7).forEachIndexed { weekIdx, week ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { day ->
-                            DayCell(day = day, total = state.total, modifier = Modifier.weight(1f))
+                        week.forEachIndexed { col, day ->
+                            val index = weekIdx * 7 + col
+                            DayCell(
+                                day = day,
+                                total = state.total,
+                                selected = index == state.selectedDayIndex,
+                                onClick = { onSelectDay(index) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
@@ -307,6 +369,7 @@ fun WhenAContent(
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (selected) cs.primary else ext.warmSurface)
+                                    .clickable { onSelectSlot(i) }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -335,18 +398,25 @@ fun WhenAContent(
 }
 
 @Composable
-private fun DayCell(day: CandidateDay, total: Int, modifier: Modifier = Modifier) {
+private fun DayCell(
+    day: CandidateDay,
+    total: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val cs = MaterialTheme.colorScheme
     val ratio = day.count.toFloat() / total
+    val highlight = selected || day.best
     val bg = when {
         day.busy -> cs.surfaceVariant
-        day.best -> cs.primary
+        highlight -> cs.primary
         ratio >= 0.7f -> cs.primaryContainer
         ratio >= 0.4f -> cs.secondaryContainer
         else -> cs.surface
     }
     val fg = when {
-        day.best -> cs.onPrimary
+        highlight -> cs.onPrimary
         day.busy -> cs.onSurfaceVariant
         else -> cs.onSurface
     }
@@ -356,7 +426,14 @@ private fun DayCell(day: CandidateDay, total: Int, modifier: Modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(bg)
-                .then(if (day.best) Modifier else Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp)))
+                .then(
+                    when {
+                        selected -> Modifier.border(2.dp, cs.secondary, RoundedCornerShape(12.dp))
+                        highlight -> Modifier
+                        else -> Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
+                    },
+                )
+                .clickable(onClick = onClick)
                 .padding(top = 12.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

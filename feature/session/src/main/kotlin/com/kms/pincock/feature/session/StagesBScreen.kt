@@ -45,12 +45,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
 import com.kms.pincock.core.designsystem.theme.PincockTheme
+import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Session
 import com.kms.pincock.core.model.Stage
 import com.kms.pincock.core.model.StageStatus
+import com.kms.pincock.core.model.dateLabelKo
 import com.kms.pincock.core.ui.component.BtnSize
 import com.kms.pincock.core.ui.component.BtnVariant
 import com.kms.pincock.core.ui.component.ChipSize
@@ -101,6 +104,7 @@ class StagesBViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sessionRepository: SessionRepository,
     private val placeRepository: PlaceRepository,
+    private val groupRepository: GroupRepository,
 ) : ViewModel() {
 
     private val sessionId: String = savedStateHandle.get<String>("sessionId").orEmpty()
@@ -108,15 +112,19 @@ class StagesBViewModel @Inject constructor(
     val state: StateFlow<StagesBUiState> =
         sessionRepository.observeStagesForSession(sessionId)
             .flatMapLatest { stages ->
+                val sessionGroupFlow = sessionRepository.observeSession(sessionId)
+                    .combine(groupRepository.observeGroups()) { session, groups ->
+                        session to groups.firstOrNull { it.id == session?.groupId }
+                    }
                 if (stages.isEmpty()) {
-                    sessionRepository.observeSession(sessionId).map { buildState(it, emptyList()) }
+                    sessionGroupFlow.map { (session, group) -> buildState(session, group, emptyList()) }
                 } else {
                     val placeFlows = stages.map { stage ->
                         placeRepository.observePlacesForStage(stage.id)
                     }
                     combine(placeFlows) { placeLists -> placeLists.toList() }
-                        .combine(sessionRepository.observeSession(sessionId)) { placeLists, session ->
-                            buildState(session, stages.mapIndexed { i, s -> s to placeLists[i] })
+                        .combine(sessionGroupFlow) { placeLists, (session, group) ->
+                            buildState(session, group, stages.mapIndexed { i, s -> s to placeLists[i] })
                         }
                 }
             }
@@ -128,10 +136,11 @@ class StagesBViewModel @Inject constructor(
 
     private fun buildState(
         session: Session?,
+        group: Group?,
         stagePlaces: List<Pair<Stage, List<com.kms.pincock.core.model.Place>>>,
     ): StagesBUiState = StagesBUiState(
         sessionTitle = session?.let { "${it.title} ${it.emoji}" } ?: "세션",
-        metaLine = "대학 친구들 · 5/24 (토)",
+        metaLine = "${group?.name ?: ""} · ${session?.dateLabelKo() ?: ""}",
         chips = listOfNotNull("D-2", session?.startTime?.let { "${it.formatHm()} 시작" }, session?.let { "${it.attendeeCount}/${it.totalMembers} 참여" }),
         stages = stagePlaces.map { (stage, places) ->
             StageRowItem(
