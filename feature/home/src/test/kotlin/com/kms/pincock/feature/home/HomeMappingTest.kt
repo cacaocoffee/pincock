@@ -7,26 +7,47 @@ import com.kms.pincock.core.data.fake.FakePincockData
 import com.kms.pincock.core.data.fake.FakeSessionRepository
 import com.kms.pincock.core.data.seed.SeedGroups
 import com.kms.pincock.core.data.seed.SeedSessions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeMappingTest {
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun newData() = FakePincockData()
 
     @Test
-    fun `home maps groups and resolves hero next session`() = runBlocking {
+    fun `home maps groups and resolves hero next session`() = runTest {
         val data = newData()
         val vm = HomeViewModel(
             FakeAuthRepository(data),
             FakeGroupRepository(data),
             FakeSessionRepository(data),
         )
+        // Keep the WhileSubscribed stateIn active so its upstream emits.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it.groups.isNotEmpty() && it.nextSession != null }
 
         assertEquals("지우", state.userName)
@@ -38,13 +59,14 @@ class HomeMappingTest {
     }
 
     @Test
-    fun `group detail filters sessions for the group`() = runBlocking {
+    fun `group detail filters sessions for the group`() = runTest {
         val data = newData()
         val vm = GroupDetailViewModel(
             SavedStateHandle(mapOf(GROUP_ID_ARG to SeedGroups.UNI_FRIENDS.id)),
             FakeGroupRepository(data),
             FakeSessionRepository(data),
         )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         val state = vm.uiState.first { it.group != null }
 
         assertEquals(SeedGroups.UNI_FRIENDS.id, state.group?.id)
