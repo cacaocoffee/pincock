@@ -1,12 +1,16 @@
 package com.kms.pincock.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.kms.pincock.feature.archive.ArchiveScreen
+import com.kms.pincock.feature.auth.LoginScreen
 import com.kms.pincock.feature.home.EmptyHomeScreen
 import com.kms.pincock.feature.home.GroupDetailScreen
 import com.kms.pincock.feature.home.HomeScreen
@@ -29,11 +33,29 @@ fun PincockNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = HomeRoute,
+        startDestination = SplashRoute,
         modifier = modifier,
     ) {
         composable<SplashRoute> {
-            SplashScreen(onFinish = { navController.navigate(HomeRoute) })
+            val gateViewModel: AppGateViewModel = hiltViewModel()
+            val currentUser by gateViewModel.currentUser.collectAsStateWithLifecycle()
+            SplashScreen(
+                onFinish = {
+                    val destination: Any = if (currentUser == null) LoginRoute else HomeRoute
+                    navController.navigate(destination) {
+                        popUpTo(SplashRoute) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable<LoginRoute> {
+            LoginScreen(
+                onLoggedIn = {
+                    navController.navigate(HomeRoute) {
+                        popUpTo(LoginRoute) { inclusive = true }
+                    }
+                },
+            )
         }
         composable<HomeRoute> {
             HomeScreen(

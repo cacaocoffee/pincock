@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 /* ---------- top-level destinations -------------------------------------- */
 
 @Serializable data object SplashRoute
+@Serializable data object LoginRoute
 @Serializable data object HomeRoute
 @Serializable data object EmptyHomeRoute
 @Serializable data class GroupDetailRoute(val groupId: String)
@@ -38,6 +39,7 @@ val MainTabs: List<TabRoute> = listOf(
 /** Routes that should *hide* the floating bottom bar (full-screen flows). */
 val FullscreenRouteNames: Set<String> = setOf(
     SplashRoute::class.qualifiedName!!,
+    LoginRoute::class.qualifiedName!!,
     ConfirmedRoute::class.qualifiedName!!,
     MemoryRoute::class.qualifiedName!!,
     ShareCardRoute::class.qualifiedName!!,

@@ -5,7 +5,6 @@ import com.kms.pincock.core.data.seed.SeedMemories
 import com.kms.pincock.core.data.seed.SeedPlaces
 import com.kms.pincock.core.data.seed.SeedSessions
 import com.kms.pincock.core.data.seed.SeedStages
-import com.kms.pincock.core.data.seed.SeedUsers
 import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.Memory
 import com.kms.pincock.core.model.Place
@@ -22,7 +21,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class FakePincockData @Inject constructor() {
-    val currentUser: MutableStateFlow<User?> = MutableStateFlow(SeedUsers.JIWOO)
+    // Starts logged-out so the login screen shows on first launch; signIn() populates it.
+    val currentUser: MutableStateFlow<User?> = MutableStateFlow(null)
     val groups: MutableStateFlow<List<Group>> = MutableStateFlow(SeedGroups.ALL)
     val sessions: MutableStateFlow<List<Session>> = MutableStateFlow(SeedSessions.ALL)
     val stages: MutableStateFlow<List<Stage>> = MutableStateFlow(SeedStages.ALL)

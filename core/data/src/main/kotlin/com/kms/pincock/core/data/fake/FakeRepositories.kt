@@ -5,6 +5,7 @@ import com.kms.pincock.core.data.repository.GroupRepository
 import com.kms.pincock.core.data.repository.MemoryRepository
 import com.kms.pincock.core.data.repository.PlaceRepository
 import com.kms.pincock.core.data.repository.SessionRepository
+import com.kms.pincock.core.data.seed.SeedUsers
 import com.kms.pincock.core.model.AuthProvider
 import com.kms.pincock.core.model.Group
 import com.kms.pincock.core.model.GroupStatus
@@ -156,7 +157,12 @@ class FakeAuthRepository @Inject constructor(
     override val currentUser: Flow<User?> = data.currentUser
 
     override suspend fun signIn(provider: AuthProvider): Result<User> {
-        val user = data.currentUser.value ?: User(makeId("u"), "지우", 0)
+        // Mock: each provider resolves to a distinct seeded user (no real SDK).
+        val user = when (provider) {
+            AuthProvider.KAKAO -> SeedUsers.JIWOO
+            AuthProvider.NAVER -> SeedUsers.MINJI
+            AuthProvider.APPLE -> SeedUsers.HANEUL
+        }
         data.currentUser.value = user
         return Result.success(user)
     }
