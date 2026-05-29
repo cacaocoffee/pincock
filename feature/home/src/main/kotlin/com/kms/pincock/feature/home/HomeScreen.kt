@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +25,17 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -419,20 +428,108 @@ internal fun dDayLabel(date: LocalDate): String {
 
 /* ---------- Stateful entry point ---------------------------------------- */
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenGroup: (String) -> Unit,
     onOpenSession: (String) -> Unit,
-    onCreateGroup: () -> Unit,
 ) {
     val vm: HomeViewModel = hiltViewModel()
     val state by vm.uiState.collectAsStateWithLifecycle()
+    var showCreate by remember { mutableStateOf(false) }
     HomeContent(
         state = state,
         onOpenGroup = onOpenGroup,
         onOpenSession = onOpenSession,
-        onCreateGroup = onCreateGroup,
+        onCreateGroup = { showCreate = true },
     )
+    if (showCreate) {
+        ModalBottomSheet(
+            onDismissRequest = { showCreate = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            CreateGroupSheet(
+                onCreate = { name, emoji -> vm.createGroup(name, emoji) },
+                onDismiss = { showCreate = false },
+            )
+        }
+    }
+}
+
+/* ---------- Create-group bottom sheet ----------------------------------- */
+
+private val GROUP_EMOJIS = listOf("🎉", "🍻", "🥾", "📚", "🥗", "🏡", "☕", "🎮")
+
+@Composable
+fun CreateGroupSheet(
+    onCreate: (name: String, emoji: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    var name by remember { mutableStateOf("") }
+    var emoji by remember { mutableStateOf(GROUP_EMOJIS.first()) }
+    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
+        Text("새 그룹 만들기", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "함께 약속 잡을 친구들을 모아요",
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            singleLine = true,
+            placeholder = { Text("그룹 이름") },
+            leadingIcon = { Text(emoji) },
+        )
+        Text(
+            "이모지",
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GROUP_EMOJIS.forEach { e ->
+                val selected = e == emoji
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) cs.primaryContainer else cs.surface)
+                        .border(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) cs.primary else cs.outlineVariant,
+                            shape = RoundedCornerShape(12.dp),
+                        )
+                        .clickable { emoji = e },
+                    contentAlignment = Alignment.Center,
+                ) { Text(e) }
+            }
+        }
+        PincockButton(
+            text = "만들기",
+            onClick = {
+                onCreate(name.trim(), emoji)
+                onDismiss()
+            },
+            variant = BtnVariant.PRIMARY,
+            block = true,
+            enabled = name.isNotBlank(),
+            modifier = Modifier.padding(top = 20.dp),
+        )
+    }
 }
 
 /* ---------- Previews ----------------------------------------------------- */

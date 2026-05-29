@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -32,9 +33,13 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     authRepository: AuthRepository,
-    groupRepository: GroupRepository,
+    private val groupRepository: GroupRepository,
     sessionRepository: SessionRepository,
 ) : ViewModel() {
+
+    fun createGroup(name: String, emoji: String) {
+        viewModelScope.launch { groupRepository.createGroup(name, emoji) }
+    }
 
     val uiState: StateFlow<HomeUiState> =
         combine(
