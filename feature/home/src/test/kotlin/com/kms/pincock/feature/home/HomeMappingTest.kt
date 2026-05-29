@@ -7,6 +7,7 @@ import com.kms.pincock.core.data.fake.FakePincockData
 import com.kms.pincock.core.data.fake.FakeSessionRepository
 import com.kms.pincock.core.data.seed.SeedGroups
 import com.kms.pincock.core.data.seed.SeedSessions
+import com.kms.pincock.core.data.seed.SeedUsers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,7 @@ class HomeMappingTest {
     @Test
     fun `home maps groups and resolves hero next session`() = runTest {
         val data = newData()
+        data.currentUser.value = SeedUsers.JIWOO // app now starts logged-out; this test is the logged-in home
         val vm = HomeViewModel(
             FakeAuthRepository(data),
             FakeGroupRepository(data),
